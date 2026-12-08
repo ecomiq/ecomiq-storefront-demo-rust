@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% import "icons.html" as icons %}
+{% block content %}
+<section class="catalog-head">
+  <div class="shell">
+    <h1 class="page-title">{{ heading }}</h1>
+    {% if query.is_empty() %}<div class="catalog-intro muted"><p>Explora todo nuestro catálogo.</p></div>{% endif %}
+    <form class="search" action="/" method="get" role="search">
+      {% call icons::search("icon-sm") %}{% endcall %}
+      <label class="sr-only" for="buscar">Buscar productos</label>
+      <input id="buscar" type="search" name="q" value="{{ query }}" placeholder="Buscar en la tienda" autocomplete="off">
+    </form>
+  </div>
+</section>
+<section class="shell catalog" aria-label="Productos">
+  <div class="catalog-bar muted">
+    <p>{% if count == 1 %}<strong>1</strong> producto{% else %}<strong>{{ count }}</strong> productos{% endif %}</p>
+  </div>
+  {% if products.is_empty() %}
+  <p class="empty">No encontramos productos{% if !query.is_empty() %} para «{{ query }}»{% endif %}. Prueba con otra búsqueda.</p>
+  {% else %}
+  <ul class="product-grid">
+    {% for product in products %}
+    <li>
+      <article class="card{% if product.sold_out %} card-sold-out{% endif %}">
+        <div class="card-media">
+          {% if let Some(image) = product.image %}<img src="{{ image }}" alt="{{ product.name }}"{% if product.eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>{% endif %}
+          {% if product.sold_out %}<span class="badge">Agotado</span>{% endif %}
+        </div>
+        <div class="card-body">
+          {% if let Some(brand) = product.brand %}<p class="card-brand muted">{{ brand }}</p>{% endif %}
+          <h2 class="card-name"><a href="{{ product.url }}">{{ product.name }}</a></h2>
+          {% if let Some(compare_at) = product.compare_at %}
+          <p class="price price-sale"><span class="sr-only">Precio de oferta</span><span class="sale">{{ product.price }}</span><span class="sr-only">Precio normal</span><s>{{ compare_at }}</s></p>
+          {% else %}
+          <p class="price">{{ product.price }}</p>
+          {% endif %}
+        </div>
+      </article>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if !pages.is_empty() %}
+  <nav class="pagination" aria-label="Páginas">
+    {% if let Some(url) = previous_url %}<a class="page-arrow" href="{{ url }}" aria-label="Página anterior">{% call icons::chevron_left("icon-sm") %}{% endcall %}</a>{% endif %}
+    {% for page in pages %}
+    {% if let Some(url) = page.url %}<a href="{{ url }}"{% if page.current %} aria-current="page"{% endif %}>{{ page.label }}</a>{% else %}<span aria-hidden="true">{{ page.label }}</span>{% endif %}
+    {% endfor %}
+    {% if let Some(url) = next_url %}<a class="page-arrow" href="{{ url }}" aria-label="Página siguiente">{% call icons::chevron_right("icon-sm") %}{% endcall %}</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

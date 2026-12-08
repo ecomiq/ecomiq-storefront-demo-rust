@@ -1,0 +1,51 @@
+{% extends "checkout_base.html" %}
+{% import "icons.html" as icons %}
+{% block content %}
+<nav class="steps" aria-label="Pasos de la compra">
+  <a href="/cart">Carrito</a>{% call icons::chevron_right("icon-xs") %}{% endcall %}
+  <span aria-current="step">Datos</span>{% call icons::chevron_right("icon-xs") %}{% endcall %}
+  <span>Envío</span>{% call icons::chevron_right("icon-xs") %}{% endcall %}
+  <span>Pago</span>
+</nav>
+<form class="checkout-form" method="post" action="/checkout" data-geo>
+  {% if let Some(message) = error %}<p class="notice" role="alert">{{ message }}</p>{% endif %}
+  <section class="checkout-section">
+    <h2>Contacto</h2>
+    <div class="fields">
+      <div class="float span-2"><input id="email" type="email" name="email" value="{{ form.email }}" placeholder=" " required autocomplete="email"><label for="email">Correo</label></div>
+      <div class="float"><input id="firstName" type="text" name="firstName" value="{{ form.first_name }}" placeholder=" " required autocomplete="given-name"><label for="firstName">Nombre</label></div>
+      <div class="float"><input id="lastName" type="text" name="lastName" value="{{ form.last_name }}" placeholder=" " required autocomplete="family-name"><label for="lastName">Apellidos</label></div>
+      <div class="float span-2"><input id="phone" type="tel" name="phone" value="{{ form.phone }}" placeholder=" " required autocomplete="tel"><label for="phone">Celular</label></div>
+    </div>
+  </section>
+  <section class="checkout-section">
+    <h2>Entrega</h2>
+    <div class="fields">
+      <div class="float">
+        <select id="departmentCode" name="departmentCode" required>
+          <option value="">Elige…</option>
+          {% for area in departments %}<option value="{{ area.code }}"{% if area.selected %} selected{% endif %}>{{ area.name }}</option>{% endfor %}
+        </select>
+        <label for="departmentCode">{{ labels.level1 }}</label>
+      </div>
+      <div class="float">
+        <select id="provinceCode" name="provinceCode" required>
+          <option value="">Elige…</option>
+          {% for area in provinces %}<option value="{{ area.code }}"{% if area.selected %} selected{% endif %}>{{ area.name }}</option>{% endfor %}
+        </select>
+        <label for="provinceCode">{{ labels.level2 }}</label>
+      </div>
+      <div class="float span-2"{% if districts.is_empty() %} hidden{% endif %}>
+        <select id="districtCode" name="districtCode"{% if !districts.is_empty() %} required{% endif %}>
+          <option value="">Elige…</option>
+          {% for area in districts %}<option value="{{ area.code }}"{% if area.selected %} selected{% endif %}>{{ area.name }}</option>{% endfor %}
+        </select>
+        <label for="districtCode">{{ labels.level3 }}</label>
+      </div>
+      <div class="float span-2"><input id="address1" type="text" name="address1" value="{{ form.address1 }}" placeholder=" " required autocomplete="address-line1"><label for="address1">Dirección</label></div>
+      <div class="float span-2"><input id="address2" type="text" name="address2" value="{{ form.address2 }}" placeholder=" " autocomplete="address-line2"><label for="address2">Referencia (opcional)</label></div>
+    </div>
+  </section>
+  <button class="button button-lg button-block" type="submit">Continuar con el envío</button>
+</form>
+{% endblock %}

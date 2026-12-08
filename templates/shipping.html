@@ -1,0 +1,35 @@
+{% extends "checkout_base.html" %}
+{% import "icons.html" as icons %}
+{% block content %}
+<nav class="steps" aria-label="Pasos de la compra">
+  <a href="/cart">Carrito</a>{% call icons::chevron_right("icon-xs") %}{% endcall %}
+  <a href="/checkout">Datos</a>{% call icons::chevron_right("icon-xs") %}{% endcall %}
+  <span aria-current="step">Envío</span>{% call icons::chevron_right("icon-xs") %}{% endcall %}
+  <span>Pago</span>
+</nav>
+<dl class="review">
+  <div><dt>Contacto</dt><dd>{{ contact }}</dd><dd class="review-action"><a href="/checkout">Cambiar<span class="sr-only"> contacto</span></a></dd></div>
+  <div><dt>Enviar a</dt><dd>{{ address }}</dd><dd class="review-action"><a href="/checkout">Cambiar<span class="sr-only"> dirección</span></a></dd></div>
+</dl>
+<form class="checkout-form" method="post" action="/checkout/shipping">
+  {% if let Some(message) = error %}<p class="notice" role="alert">{{ message }}</p>{% endif %}
+  <section class="checkout-section">
+    <h2>Método de envío</h2>
+    {% for group in groups %}
+    <fieldset>
+      <legend{% if groups.len() == 1 %} class="sr-only"{% endif %}>{{ group.legend }}</legend>
+      <div class="choices">
+        {% for rate in group.rates %}
+        <label class="choice">
+          <input type="radio" name="{{ group.field }}" value="{{ rate.key }}"{% if rate.checked %} checked{% endif %} required>
+          <span class="choice-main"><span>{{ rate.name }}</span>{% if let Some(detail) = rate.detail %}<span class="muted">{{ detail }}</span>{% endif %}</span>
+          <span class="choice-price">{{ rate.price }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+  </section>
+  <button class="button button-lg button-block" type="submit">Continuar con el pago</button>
+</form>
+{% endblock %}

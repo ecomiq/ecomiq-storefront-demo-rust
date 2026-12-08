@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% import "icons.html" as icons %}
+{% block content %}
+{% if lines.is_empty() %}
+<section class="shell message">
+  <h1>Tu carrito está vacío</h1>
+  <p>Explora la tienda y guarda aquí lo que quieras llevar.</p>
+  {% if let Some(message) = error %}<p class="notice" role="alert">{{ message }}</p>{% endif %}
+  <a class="button button-lg" href="/">Ver productos</a>
+</section>
+{% else %}
+<section class="shell cart">
+  <div class="cart-main">
+    <div class="cart-head">
+      <h1 class="page-title">Carrito</h1>
+      <p>{% if count == 1 %}1 producto{% else %}{{ count }} productos{% endif %}</p>
+    </div>
+    {% if let Some(message) = error %}<p class="notice" role="alert">{{ message }}</p>{% endif %}
+    <ul class="cart-lines">
+      {% for line in lines %}
+      <li class="cart-line">
+        <a class="cart-thumb" href="{{ line.url }}" tabindex="-1" aria-hidden="true">{% if let Some(image) = line.image %}<img src="{{ image }}" alt="" loading="lazy">{% else %}<span></span>{% endif %}</a>
+        <div class="cart-line-body">
+          <div class="cart-line-top">
+            <div class="cart-line-info">
+              <a class="cart-line-title" href="{{ line.url }}">{{ line.title }}</a>
+              {% if let Some(variant) = line.variant %}<p class="muted">{{ variant }}</p>{% endif %}
+              <p class="muted num">{{ line.unit_price }}</p>
+            </div>
+            <p class="cart-line-total">{{ line.total }}</p>
+          </div>
+          <div class="cart-line-actions">
+            <form class="stepper stepper-sm" method="post" action="/cart/items/{{ line.id }}">
+              <button type="submit" name="quantity" value="{{ line.less }}" aria-label="Quitar uno de {{ line.title }}"{% if line.quantity <= 1 %} disabled{% endif %}>{% call icons::minus("icon-sm") %}{% endcall %}</button>
+              <span class="stepper-value"><span class="sr-only">Cantidad: </span>{{ line.quantity }}</span>
+              <button type="submit" name="quantity" value="{{ line.more }}" aria-label="Agregar uno de {{ line.title }}">{% call icons::plus("icon-sm") %}{% endcall %}</button>
+            </form>
+            <form method="post" action="/cart/items/{{ line.id }}/remove">
+              <button class="link-button" type="submit">{% call icons::xmark("icon-sm") %}{% endcall %}Quitar<span class="sr-only"> {{ line.title }}</span></button>
+            </form>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <a class="link" href="/">Seguir comprando</a>
+  </div>
+  <aside class="cart-summary" aria-labelledby="resumen">
+    <h2 id="resumen">Resumen</h2>
+    <dl class="totals">
+      <div><dt>Subtotal</dt><dd>{{ subtotal }}</dd></div>
+      {% if let Some(discount) = discount %}<div><dt>Descuentos</dt><dd>{{ discount }}</dd></div>{% endif %}
+      {% if let Some(shipping) = shipping %}<div><dt>Envío</dt><dd>{{ shipping }}</dd></div>{% endif %}
+      {% if let Some(tax) = tax %}<div><dt>Impuestos</dt><dd>{{ tax }}</dd></div>{% endif %}
+      <div class="totals-total"><dt>Total</dt><dd>{{ total }}</dd></div>
+    </dl>
+    {% if shipping.is_none() %}<p class="muted">Envío e impuestos se calculan al finalizar la compra.</p>{% endif %}
+    <a class="button button-lg button-block" href="/checkout">Finalizar compra</a>
+  </aside>
+</section>
+{% endif %}
+{% endblock %}

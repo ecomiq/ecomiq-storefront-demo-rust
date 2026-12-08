@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "icons.html" as icons %}
+{% block content %}
+<section class="shell order">
+  <div class="order-inner">
+    <div class="order-head">
+      <p class="eyebrow muted">Pedido {{ number }}</p>
+      <h1>{{ title }}</h1>
+      {% if let Some(date) = date %}<p class="muted">{{ date }}</p>{% endif %}
+    </div>
+    {% if !progress.is_empty() %}
+    <ol class="progress" aria-label="Estado del pedido">
+      {% for step in progress %}<li{% if step.done %} class="done"{% endif %}{% if step.current %} aria-current="step"{% endif %}>{{ step.label }}</li>{% endfor %}
+    </ol>
+    {% endif %}
+    {% if let Some(due) = due %}
+    <section class="pay-box" aria-labelledby="saldo">
+      <div class="pay-box-head">
+        <h2 id="saldo">Saldo pendiente</h2>
+        <p class="price">{{ due }}</p>
+      </div>
+      {% if let Some(pay) = instructions %}
+      <div class="pay-method">
+        <p class="pay-method-name">{{ pay.method }}</p>
+        {% if let Some(description) = pay.description %}<p class="muted">{{ description }}</p>{% endif %}
+        {% if !pay.accounts.is_empty() %}<ul class="accounts">{% for account in pay.accounts %}<li>{{ account }}</li>{% endfor %}</ul>{% endif %}
+        {% if let Some(phone) = pay.phone %}<p>Número: <strong>{{ phone }}</strong></p>{% endif %}
+        {% if let Some(holder) = pay.holder %}<p>Titular: {{ holder }}</p>{% endif %}
+        {% if let Some(code) = pay.code %}<p>Código de pago: <strong>{{ code }}</strong></p>{% endif %}
+        {% if let Some(qr) = pay.qr %}<img class="qr" src="{{ qr }}" alt="Código QR para pagar">{% endif %}
+        {% if let Some(expires) = pay.expires %}<p class="muted">Vence el {{ expires }}</p>{% endif %}
+        {% if let Some(link) = pay.link %}<a class="button" href="{{ link }}">Ir a pagar</a>{% endif %}
+      </div>
+      {% else %}
+      <p class="muted">Escríbenos para coordinar el pago.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+    <ul class="order-items" aria-label="Productos">
+      {% for line in lines %}
+      <li class="order-item">
+        <div class="order-thumb">{% if let Some(image) = line.image %}<img src="{{ image }}" alt="" loading="lazy">{% else %}<span></span>{% endif %}</div>
+        <div class="order-item-body">
+          {% if let Some(url) = line.url %}<a class="order-item-title" href="{{ url }}">{{ line.title }}</a>{% else %}<p class="order-item-title">{{ line.title }}</p>{% endif %}
+          {% if let Some(variant) = line.variant %}<p class="muted">{{ variant }}</p>{% endif %}
+          <p class="muted">Cantidad: {{ line.quantity }}</p>
+        </div>
+        <p class="order-item-total">{{ line.total }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="order-cards">
+      {% if let Some(ship) = ship_to %}
+      <section class="order-card">
+        <h2 class="order-card-title">{% call icons::map_pin("icon-sm") %}{% endcall %}Envío</h2>
+        {% if !ship.name.is_empty() %}<p>{{ ship.name }}</p>{% endif %}
+        <p class="muted">{{ ship.address }}</p>
+      </section>
+      {% endif %}
+      <dl class="order-card totals">
+        <div><dt>Subtotal</dt><dd>{{ subtotal }}</dd></div>
+        {% if let Some(discount) = discount %}<div><dt>Descuento</dt><dd>{{ discount }}</dd></div>{% endif %}
+        <div><dt>Envío</dt><dd>{{ shipping }}</dd></div>
+        {% if let Some(tax) = tax %}<div><dt>Impuestos</dt><dd>{{ tax }}</dd></div>{% endif %}
+        <div class="totals-total"><dt>Total</dt><dd>{{ total }}</dd></div>
+        {% if let Some(due) = due %}<div><dt>Por pagar</dt><dd>{{ due }}</dd></div>{% endif %}
+      </dl>
+    </div>
+    <div class="actions">
+      <a class="button button-outline" href="/orders/{{ token }}">Actualizar estado</a>
+      <a class="button" href="/">Seguir comprando</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

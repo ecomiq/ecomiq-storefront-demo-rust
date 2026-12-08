@@ -1,0 +1,40 @@
+{% import "icons.html" as icons %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ layout.title }} · {{ layout.store_name }}</title>
+  <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="checkout-body">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="checkout-header">
+    <div class="checkout-header-bar">
+      <a class="brand" href="/">{{ layout.store_name }}</a>
+      <div class="checkout-header-actions">
+        <span class="secure">{% call icons::lock("icon-sm") %}{% endcall %}Compra segura</span>
+        <a class="icon-button" href="/cart" aria-label="Volver al carrito">{% call icons::bag("icon") %}{% endcall %}</a>
+      </div>
+    </div>
+  </header>
+  <details class="summary-toggle">
+    <summary>
+      <span class="summary-toggle-label"><span class="when-closed">Mostrar resumen del pedido</span><span class="when-open">Ocultar resumen del pedido</span>{% call icons::chevron_down("icon-sm") %}{% endcall %}</span>
+      <span class="summary-toggle-total">{{ summary.total }}</span>
+    </summary>
+{% include "summary.html" %}
+  </details>
+  <div class="checkout-grid">
+    <main class="checkout-main" id="contenido">
+{% block content %}{% endblock %}
+    </main>
+    <aside class="checkout-aside" aria-label="Resumen del pedido">
+{% include "summary.html" %}
+    </aside>
+  </div>
+  <script src="/js/store.js" defer></script>
+</body>
+</html>

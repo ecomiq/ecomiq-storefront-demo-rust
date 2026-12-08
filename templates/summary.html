@@ -1,0 +1,18 @@
+    <div class="summary">
+      <ul class="summary-items">
+        {% for line in summary.lines %}
+        <li class="summary-item">
+          <div class="summary-thumb">{% if let Some(image) = line.image %}<img src="{{ image }}" alt="" loading="lazy">{% endif %}<span class="summary-qty"><span class="sr-only">Cantidad: </span>{{ line.quantity }}</span></div>
+          <p class="summary-name">{{ line.title }}{% if let Some(variant) = line.variant %}<span class="muted">{{ variant }}</span>{% endif %}</p>
+          <p class="summary-price">{{ line.total }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+      <dl class="totals">
+        <div><dt>Subtotal</dt><dd>{{ summary.subtotal }}</dd></div>
+        {% if let Some(discount) = summary.discount %}<div><dt>Descuentos</dt><dd>{{ discount }}</dd></div>{% endif %}
+        <div><dt>Envío</dt><dd>{{ summary.shipping }}</dd></div>
+        {% if let Some(tax) = summary.tax %}<div><dt>Impuestos</dt><dd>{{ tax }}</dd></div>{% endif %}
+        <div class="totals-total"><dt>Total</dt><dd><span class="currency">{{ summary.currency }}</span> {{ summary.total }}</dd></div>
+      </dl>
+    </div>

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "icons.html" as icons %}
+{% block content %}
+<nav class="shell crumbs" aria-label="Ruta">
+  <ol>
+    <li><a href="/">Inicio</a></li>
+    <li aria-hidden="true">{% call icons::chevron_right("icon-xs") %}{% endcall %}</li>
+    <li aria-current="page">{{ name }}</li>
+  </ol>
+</nav>
+<section class="shell product">
+  <div class="gallery">
+    {% for image in images %}
+    <figure class="gallery-item"><img src="{{ image }}" alt="{{ name }}"{% if loop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}></figure>
+    {% endfor %}
+    {% if images.is_empty() %}<figure class="gallery-item"></figure>{% endif %}
+  </div>
+  <div class="product-info">
+    <div class="product-head">
+      {% if let Some(brand) = brand %}<p class="eyebrow">{{ brand }}</p>{% endif %}
+      <h1>{{ name }}</h1>
+      {% if let Some(compare_at) = compare_at %}
+      <p class="price price-lg price-sale"><span class="sr-only">Precio de oferta</span><span class="sale">{{ price }}</span><span class="sr-only">Precio normal</span><s>{{ compare_at }}</s></p>
+      {% else %}
+      <p class="price price-lg">{{ price }}</p>
+      {% endif %}
+    </div>
+    {% if let Some(message) = error %}<p class="notice" role="alert">{{ message }}</p>{% endif %}
+    {% if can_buy %}
+    <form class="buy" method="post" action="/cart/items">
+      <input type="hidden" name="slug" value="{{ slug }}">
+      {% if variants.len() > 1 %}
+      <div class="float">
+        <select id="variantId" name="variantId" required>
+          {% for variant in variants %}<option value="{{ variant.id }}"{% if variant.selected %} selected{% endif %}{% if !variant.available %} disabled{% endif %}>{{ variant.label }}{% if !variant.available %} · Agotado{% endif %}</option>{% endfor %}
+        </select>
+        <label for="variantId">Opción</label>
+      </div>
+      {% else %}
+      {% for variant in variants %}<input type="hidden" name="variantId" value="{{ variant.id }}">{% endfor %}
+      {% endif %}
+      <div class="buy-row">
+        <div class="stepper" data-stepper>
+          <button type="button" data-step="-1" aria-label="Quitar uno" hidden>{% call icons::minus("icon-sm") %}{% endcall %}</button>
+          <input type="number" name="quantity" value="1" min="1" max="99" inputmode="numeric" aria-label="Cantidad">
+          <button type="button" data-step="1" aria-label="Agregar uno" hidden>{% call icons::plus("icon-sm") %}{% endcall %}</button>
+        </div>
+        <button class="button button-lg button-grow" type="submit">Agregar al carrito</button>
+      </div>
+      <button class="button button-lg button-outline button-block" type="submit" name="buy" value="1">Comprar ahora</button>
+    </form>
+    {% else %}
+    <button class="button button-lg button-block" type="button" disabled>Agotado</button>
+    {% endif %}
+    {% if !description.is_empty() %}
+    <details class="disclosure" open>
+      <summary>Descripción {% call icons::chevron_down("icon-sm") %}{% endcall %}</summary>
+      <div class="disclosure-body rich">{{ description|safe }}</div>
+    </details>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
