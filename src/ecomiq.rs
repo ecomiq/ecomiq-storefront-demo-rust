@@ -50,7 +50,11 @@ impl Storefront {
     }
 
     pub async fn create_cart(&self) -> Result<Cart, ApiError> {
-        send(self.request(Method::POST, &["v1", "carts"]).json(&NewCart {})).await
+        send(
+            self.request(Method::POST, &["v1", "carts"])
+                .json(&NewCart {}),
+        )
+        .await
     }
 
     pub async fn cart(&self, token: &str) -> Result<Cart, ApiError> {
@@ -92,7 +96,11 @@ impl Storefront {
         Ok(())
     }
 
-    pub async fn update_buyer(&self, token: &str, buyer: &BuyerInput<'_>) -> Result<Cart, ApiError> {
+    pub async fn update_buyer(
+        &self,
+        token: &str,
+        buyer: &BuyerInput<'_>,
+    ) -> Result<Cart, ApiError> {
         send(
             self.request(Method::PATCH, &["v1", "carts", token, "buyer"])
                 .json(buyer),
@@ -243,7 +251,9 @@ impl ApiError {
 
     pub fn fields(&self) -> Vec<&str> {
         match self {
-            ApiError::Problem { problem, .. } => problem.field_errors.keys().map(String::as_str).collect(),
+            ApiError::Problem { problem, .. } => {
+                problem.field_errors.keys().map(String::as_str).collect()
+            }
             ApiError::Transport(_) => Vec::new(),
         }
     }
@@ -674,15 +684,11 @@ pub enum PaymentActionKind {
 #[serde(rename_all = "camelCase")]
 pub struct PlacedOrder {
     pub order_number: String,
-    pub order_status_url: String,
+    pub status_token: String,
     pub payment: Option<Payment>,
 }
 
 impl PlacedOrder {
-    pub fn status_token(&self) -> &str {
-        self.order_status_url.rsplit('/').next().unwrap_or_default()
-    }
-
     pub fn redirect_url(&self) -> Option<&str> {
         let payment = self.payment.as_ref()?;
         if payment.action_kind != PaymentActionKind::Redirect {
@@ -769,7 +775,7 @@ pub struct OrderItem {
     pub thumbnail: Option<String>,
     pub product_handle: Option<String>,
     pub quantity: f64,
-    pub unit_price: f64,
+    pub sub_total: f64,
 }
 
 #[derive(Debug, Deserialize)]

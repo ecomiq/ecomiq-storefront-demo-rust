@@ -128,7 +128,8 @@ impl IntoResponse for AppError {
         let page = MessagePage {
             layout: Layout::fallback(),
             heading: "Algo salió mal".to_string(),
-            message: "No pudimos cargar la tienda. Inténtalo de nuevo en unos segundos.".to_string(),
+            message: "No pudimos cargar la tienda. Inténtalo de nuevo en unos segundos."
+                .to_string(),
         };
         let body = page
             .render()
@@ -215,7 +216,13 @@ pub async fn catalog(
 fn page_links(current: u32, total: u32, search: &str) -> Vec<PageLink> {
     let mut numbers: Vec<u32> = (1..=total).collect();
     if total > 7 {
-        numbers = vec![1, current.saturating_sub(1).max(1), current, (current + 1).min(total), total];
+        numbers = vec![
+            1,
+            current.saturating_sub(1).max(1),
+            current,
+            (current + 1).min(total),
+            total,
+        ];
         numbers.sort_unstable();
         numbers.dedup();
     }
@@ -250,7 +257,10 @@ fn catalog_url(page: u32, search: &str) -> String {
     if params.is_empty() {
         return "/".to_string();
     }
-    format!("/?{}", serde_urlencoded::to_string(params).unwrap_or_default())
+    format!(
+        "/?{}",
+        serde_urlencoded::to_string(params).unwrap_or_default()
+    )
 }
 
 pub async fn product(
@@ -274,13 +284,20 @@ async fn show_product(
         Err(error) => return Err(error.into()),
     };
     let money = context.money(&context.store.currency);
-    let mut images: Vec<String> = product.images.iter().map(|image| image.url.clone()).collect();
+    let mut images: Vec<String> = product
+        .images
+        .iter()
+        .map(|image| image.url.clone())
+        .collect();
     if images.is_empty()
         && let Some(url) = &product.image_url
     {
         images.push(url.clone());
     }
-    let first_available = product.variants.iter().position(|variant| variant.is_available);
+    let first_available = product
+        .variants
+        .iter()
+        .position(|variant| variant.is_available);
     let variants = product
         .variants
         .iter()
@@ -353,10 +370,16 @@ pub async fn add_item(
         Some(token) => token,
         None => state.api.create_cart().await?.token,
     };
-    let mut result = state.api.add_item(&token, &form.variant_id, form.quantity).await;
+    let mut result = state
+        .api
+        .add_item(&token, &form.variant_id, form.quantity)
+        .await;
     if matches!(&result, Err(error) if error.is_cart_gone()) {
         token = state.api.create_cart().await?.token;
-        result = state.api.add_item(&token, &form.variant_id, form.quantity).await;
+        result = state
+            .api
+            .add_item(&token, &form.variant_id, form.quantity)
+            .await;
     }
     let jar = jar.add(cart_cookie(token, is_https(&headers)));
     let mut next = "/cart";
@@ -367,7 +390,8 @@ pub async fn add_item(
         Ok(_) => Ok((jar, Redirect::to(next)).into_response()),
         Err(error) if error.is_rejection() => {
             let context = state.context(&jar).await?;
-            let page = show_product(&state, &context, &form.slug, Some(buyer_message(&error))).await?;
+            let page =
+                show_product(&state, &context, &form.slug, Some(buyer_message(&error))).await?;
             Ok((jar, page).into_response())
         }
         Err(error) => Err(error.into()),
@@ -527,7 +551,13 @@ async fn show_details(
     error: Option<String>,
 ) -> Result<Response, AppError> {
     let country = &context.store.country_code;
-    let areas = address_areas(&state.api, country, &form.department_code, &form.province_code).await?;
+    let areas = address_areas(
+        &state.api,
+        country,
+        &form.department_code,
+        &form.province_code,
+    )
+    .await?;
     render_status(
         status_for(&error),
         DetailsPage {
@@ -585,10 +615,25 @@ pub async fn save_details(
     };
     let form = form.trimmed();
     let country = context.store.country_code.clone();
-    let areas = address_areas(&state.api, &country, &form.department_code, &form.province_code).await?;
-    let department = areas.departments.iter().find(|area| area.code == form.department_code);
-    let province = areas.provinces.iter().find(|area| area.code == form.province_code);
-    let district = areas.districts.iter().find(|area| area.code == form.district_code);
+    let areas = address_areas(
+        &state.api,
+        &country,
+        &form.department_code,
+        &form.province_code,
+    )
+    .await?;
+    let department = areas
+        .departments
+        .iter()
+        .find(|area| area.code == form.department_code);
+    let province = areas
+        .provinces
+        .iter()
+        .find(|area| area.code == form.province_code);
+    let district = areas
+        .districts
+        .iter()
+        .find(|area| area.code == form.district_code);
     let (Some(department), Some(province)) = (department, province) else {
         let message = "Elige la ubicación completa de la dirección.".to_string();
         return show_details(&state, &context, cart, form, Some(message)).await;
@@ -618,7 +663,12 @@ pub async fn save_details(
         country_code: country,
     };
     let saved = match state.api.update_buyer(&cart.token, &buyer).await {
-        Ok(_) => state.api.update_shipping_address(&cart.token, &address).await,
+        Ok(_) => {
+            state
+                .api
+                .update_shipping_address(&cart.token, &address)
+                .await
+        }
         Err(error) => Err(error),
     };
     match saved {
@@ -678,7 +728,10 @@ fn show_shipping(
                         None => position == 0,
                     };
                     RateChoice {
-                        name: rate.display_name.clone().unwrap_or_else(|| rate.name.clone()),
+                        name: rate
+                            .display_name
+                            .clone()
+                            .unwrap_or_else(|| rate.name.clone()),
                         detail: rate_detail(rate),
                         price: price_or_free(&money, rate.price),
                         checked,
@@ -867,12 +920,16 @@ pub async fn place_order(
     let Some(cart) = context.open_cart() else {
         return Ok(Redirect::to("/cart").into_response());
     };
-    match state.api.place_order(&cart.token, &form.payment_method_code).await {
+    match state
+        .api
+        .place_order(&cart.token, &form.payment_method_code)
+        .await
+    {
         Ok(order) => {
             let jar = jar.remove(Cookie::build(CART_COOKIE).path("/"));
             let target = match order.redirect_url() {
                 Some(url) => url.to_string(),
-                None => format!("/orders/{}", order.status_token()),
+                None => format!("/orders/{}", order.status_token),
             };
             tracing::info!(order = %order.order_number, "Pedido creado");
             Ok((jar, Redirect::to(&target)).into_response())
@@ -923,12 +980,15 @@ pub async fn order(
             .items
             .iter()
             .map(|item| OrderLine {
-                url: item.product_handle.as_deref().map(|handle| format!("/products/{handle}")),
+                url: item
+                    .product_handle
+                    .as_deref()
+                    .map(|handle| format!("/products/{handle}")),
                 image: item.thumbnail.clone(),
                 title: item.title.clone(),
                 variant: variant_of(&item.title, item.variant_title.as_deref()),
                 quantity: quantity_label(item.quantity),
-                total: money.format(item.unit_price * item.quantity),
+                total: money.format(item.sub_total),
             })
             .collect(),
         ship_to: ship_to(order),
@@ -973,7 +1033,9 @@ fn order_progress(step: OrderStep) -> Vec<ProgressStep> {
     if step == OrderStep::Cancelled {
         return Vec::new();
     }
-    let reached = PROGRESS.iter().position(|(candidate, _)| *candidate == step);
+    let reached = PROGRESS
+        .iter()
+        .position(|(candidate, _)| *candidate == step);
     PROGRESS
         .iter()
         .enumerate()
@@ -1003,10 +1065,12 @@ fn payment_instructions(status: &OrderStatus, time_zone: &str) -> Option<Instruc
         return None;
     }
     if let Some(pending) = &status.pending_payment {
-        let method = pending
-            .payment_method_code
-            .as_deref()
-            .and_then(|code| status.payment_methods.iter().find(|method| method.code == code));
+        let method = pending.payment_method_code.as_deref().and_then(|code| {
+            status
+                .payment_methods
+                .iter()
+                .find(|method| method.code == code)
+        });
         return Some(Instructions {
             method: method
                 .map(|method| method.name.clone())
@@ -1020,9 +1084,10 @@ fn payment_instructions(status: &OrderStatus, time_zone: &str) -> Option<Instruc
             code: pending.voucher_code.clone(),
             qr: pending.qr_image_url.clone(),
             link: pending.action_url.clone(),
-            expires: pending.expires_at.as_deref().map(|value| {
-                long_date(value, time_zone).unwrap_or_else(|| value.to_string())
-            }),
+            expires: pending
+                .expires_at
+                .as_deref()
+                .map(|value| long_date(value, time_zone).unwrap_or_else(|| value.to_string())),
         });
     }
     let code = status
@@ -1032,7 +1097,10 @@ fn payment_instructions(status: &OrderStatus, time_zone: &str) -> Option<Instruc
         .rev()
         .find(|payment| payment.payment_status == PaymentStatus::Pending)
         .and_then(|payment| payment.payment_code.as_deref())?;
-    let method = status.payment_methods.iter().find(|method| method.code == code)?;
+    let method = status
+        .payment_methods
+        .iter()
+        .find(|method| method.code == code)?;
     Some(Instructions {
         method: method.name.clone(),
         description: method.description.clone().filter(|text| !text.is_empty()),
@@ -1114,7 +1182,10 @@ pub async fn provinces(
     Query(query): Query<ProvincesQuery>,
 ) -> Result<Json<Vec<Area>>, AppError> {
     let store = state.store().await?;
-    let areas = state.api.provinces(&store.country_code, &query.department_code).await?;
+    let areas = state
+        .api
+        .provinces(&store.country_code, &query.department_code)
+        .await?;
     Ok(Json(areas))
 }
 
@@ -1129,7 +1200,10 @@ pub async fn districts(
     Query(query): Query<DistrictsQuery>,
 ) -> Result<Json<Vec<Area>>, AppError> {
     let store = state.store().await?;
-    let areas = state.api.districts(&store.country_code, &query.province_code).await?;
+    let areas = state
+        .api
+        .districts(&store.country_code, &query.province_code)
+        .await?;
     Ok(Json(areas))
 }
 
@@ -1211,23 +1285,30 @@ fn tax(money: &Money, amount: f64) -> Option<String> {
 
 fn buyer_message(error: &ApiError) -> String {
     if error.status() == Some(429) {
-        return "Hiciste muchos intentos seguidos. Espera unos segundos y vuelve a probar.".to_string();
+        return "Hiciste muchos intentos seguidos. Espera unos segundos y vuelve a probar."
+            .to_string();
     }
     let message = match error.code() {
-        Some("Catalog.InsufficientStock") => "No hay stock para esa cantidad. Prueba con menos unidades.",
+        Some("Catalog.InsufficientStock") => {
+            "No hay stock para esa cantidad. Prueba con menos unidades."
+        }
         Some("Catalog.VariantNotFound") => "Esa variante ya no está a la venta.",
         Some("Carts.NotFound" | "Carts.NotActive") => {
             "Tu carrito ya no está disponible. Vuelve a agregar los productos."
         }
         Some("Checkout.InProgress") => "Ya estamos procesando tu pedido. Espera un momento.",
         Some("ShippingMethods.RateNotFound") => "Ese envío ya no está disponible. Elige otro.",
-        Some("Payments.MethodNotAvailable") => "Ese método de pago ya no está disponible. Elige otro.",
+        Some("Payments.MethodNotAvailable") => {
+            "Ese método de pago ya no está disponible. Elige otro."
+        }
         Some("Payments.Rejected") => "La pasarela rechazó el pago. Prueba con otro método.",
         Some("Promotions.CodeNoLongerApplies" | "Promotions.NoLongerApplies") => {
             "Un descuento dejó de aplicar y cambió el total. Revísalo y confirma otra vez."
         }
         Some("Common.Validation") => return validation_message(error),
-        Some(code) => return format!("No pudimos completar este paso ({code}). Inténtalo de nuevo."),
+        Some(code) => {
+            return format!("No pudimos completar este paso ({code}). Inténtalo de nuevo.");
+        }
         None => "No pudimos completar este paso. Inténtalo de nuevo.",
     };
     message.to_string()

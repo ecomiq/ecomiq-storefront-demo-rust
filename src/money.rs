@@ -40,7 +40,11 @@ impl Money {
             grouped.push_str(fraction);
         }
         let mut sign = "";
-        if amount < 0.0 && fixed.chars().any(|digit| digit.is_ascii_digit() && digit != '0') {
+        if amount < 0.0
+            && fixed
+                .chars()
+                .any(|digit| digit.is_ascii_digit() && digit != '0')
+        {
             sign = "-";
         }
         format!("{sign}{}\u{a0}{grouped}", symbol(&self.currency))

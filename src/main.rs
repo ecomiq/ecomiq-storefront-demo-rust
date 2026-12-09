@@ -15,14 +15,20 @@ use crate::handlers::AppState;
 async fn main() {
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
         .init();
 
-    let Some(store) = std::env::var("ECOMIQ_STORE").ok().filter(|store| !store.trim().is_empty()) else {
+    let Some(store) = std::env::var("ECOMIQ_STORE")
+        .ok()
+        .filter(|store| !store.trim().is_empty())
+    else {
         eprintln!("Falta ECOMIQ_STORE. Copia .env.example a .env y escribe el slug de tu tienda.");
         std::process::exit(1);
     };
-    let api_url = std::env::var("ECOMIQ_API_URL").unwrap_or_else(|_| "https://storefront.ecomiq.pe".to_string());
+    let api_url = std::env::var("ECOMIQ_API_URL")
+        .unwrap_or_else(|_| "https://storefront.ecomiq.pe".to_string());
     let host = std::env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
     let port = std::env::var("PORT").unwrap_or_else(|_| "4000".to_string());
 
@@ -33,9 +39,18 @@ async fn main() {
         .route("/cart/items", post(handlers::add_item))
         .route("/cart/items/{id}", post(handlers::update_item))
         .route("/cart/items/{id}/remove", post(handlers::remove_item))
-        .route("/checkout", get(handlers::details).post(handlers::save_details))
-        .route("/checkout/shipping", get(handlers::shipping).post(handlers::save_shipping))
-        .route("/checkout/payment", get(handlers::payment).post(handlers::place_order))
+        .route(
+            "/checkout",
+            get(handlers::details).post(handlers::save_details),
+        )
+        .route(
+            "/checkout/shipping",
+            get(handlers::shipping).post(handlers::save_shipping),
+        )
+        .route(
+            "/checkout/payment",
+            get(handlers::payment).post(handlers::place_order),
+        )
         .route("/orders/{token}", get(handlers::order))
         .route(
             "/orders/{token}/payment-return",
