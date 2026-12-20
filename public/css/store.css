@@ -1803,6 +1803,10 @@ a.order-item-title:hover {
     overflow: visible;
   }
 
+  .gallery-item {
+    flex: none;
+  }
+
   .product-info {
     position: sticky;
     top: calc(var(--header-height) + 1.5rem);
