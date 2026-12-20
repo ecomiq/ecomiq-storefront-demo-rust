@@ -85,6 +85,7 @@ pub struct CartPage {
     pub subtotal: String,
     pub discount: Option<String>,
     pub shipping: Option<String>,
+    pub shipping_promotions: Vec<PromotionLine>,
     pub tax: Option<String>,
     pub total: String,
     pub error: Option<String>,
@@ -107,6 +108,7 @@ pub struct Summary {
     pub lines: Vec<SummaryLine>,
     pub subtotal: String,
     pub shipping: String,
+    pub shipping_promotions: Vec<PromotionLine>,
     pub discount: Option<String>,
     pub tax: Option<String>,
     pub total: String,
@@ -119,6 +121,11 @@ pub struct SummaryLine {
     pub title: String,
     pub variant: Option<String>,
     pub total: String,
+}
+
+pub struct PromotionLine {
+    pub name: String,
+    pub amount: String,
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -202,6 +209,7 @@ pub struct RateChoice {
     pub name: String,
     pub detail: Option<String>,
     pub price: String,
+    pub original: Option<String>,
     pub checked: bool,
 }
 

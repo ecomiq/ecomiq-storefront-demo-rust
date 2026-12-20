@@ -13,15 +13,15 @@ use tokio::sync::RwLock;
 
 use crate::ecomiq::{
     Address, AddressInput, ApiError, Area, BankAccount, BankAccountType, BuyerInput, Cart,
-    Checkout, Order, OrderStatus, OrderStep, PaymentStatus, ShippingMethodInput, ShippingOptions,
-    ShippingRate, Store, Storefront, Variant,
+    CartTotals, Checkout, Order, OrderStatus, OrderStep, PaymentStatus, PromotionTarget,
+    ShippingMethodInput, ShippingOptions, ShippingRate, Store, Storefront, Variant,
 };
 use crate::money::Money;
 use crate::views::{
     AreaChoice, AreaLabels, CartLine, CartPage, CatalogPage, DetailsForm, DetailsPage,
     Instructions, Layout, MessagePage, MethodChoice, OrderLine, OrderPage, PageLink, PaymentPage,
-    ProductCard, ProductPage, ProgressStep, RateChoice, ShipTo, ShippingGroupChoice, ShippingPage,
-    Summary, SummaryLine, VariantChoice, current_year,
+    ProductCard, ProductPage, ProgressStep, PromotionLine, RateChoice, ShipTo, ShippingGroupChoice,
+    ShippingPage, Summary, SummaryLine, VariantChoice, current_year,
 };
 
 const CART_COOKIE: &str = "ecomiq_cart";
@@ -411,6 +411,7 @@ fn show_cart(context: &Context, error: Option<String>) -> Result<Response, AppEr
         subtotal: String::new(),
         discount: None,
         shipping: None,
+        shipping_promotions: Vec::new(),
         tax: None,
         total: String::new(),
         error,
@@ -435,10 +436,11 @@ fn show_cart(context: &Context, error: Option<String>) -> Result<Response, AppEr
             })
             .collect();
         page.subtotal = money.format(cart.totals.subtotal);
-        page.discount = discount(&money, cart.totals.discount_total);
+        page.discount = discount(&money, items_discount(&cart.totals));
         if !cart.shipping_methods.is_empty() {
             page.shipping = Some(price_or_free(&money, cart.totals.shipping_total));
         }
+        page.shipping_promotions = shipping_promotions(&money, cart);
         page.tax = tax(&money, cart.totals.tax_total);
         page.total = money.format(cart.totals.total);
     }
@@ -727,13 +729,15 @@ fn show_shipping(
                         Some(chosen) => *chosen == key,
                         None => position == 0,
                     };
+                    let (price, original) = rate_prices(&money, rate.price, rate.discounted_price);
                     RateChoice {
                         name: rate
                             .display_name
                             .clone()
                             .unwrap_or_else(|| rate.name.clone()),
                         detail: rate_detail(rate),
-                        price: price_or_free(&money, rate.price),
+                        price,
+                        original,
                         checked,
                         key,
                     }
@@ -1242,7 +1246,8 @@ fn summary(money: &Money, cart: &Cart) -> Summary {
             .collect(),
         subtotal: money.format(cart.totals.subtotal),
         shipping,
-        discount: discount(money, cart.totals.discount_total),
+        shipping_promotions: shipping_promotions(money, cart),
+        discount: discount(money, items_discount(&cart.totals)),
         tax: tax(money, cart.totals.tax_total),
         total: money.format(cart.totals.total),
         currency: cart.currency_code.clone(),
@@ -1267,6 +1272,35 @@ fn price_or_free(money: &Money, amount: f64) -> String {
         return "Gratis".to_string();
     }
     money.format(amount)
+}
+
+fn rate_prices(
+    money: &Money,
+    price: f64,
+    discounted_price: Option<f64>,
+) -> (String, Option<String>) {
+    match discounted_price {
+        Some(discounted) if discounted < price => {
+            (price_or_free(money, discounted), Some(money.format(price)))
+        }
+        _ => (price_or_free(money, price), None),
+    }
+}
+
+fn items_discount(totals: &CartTotals) -> f64 {
+    let discount = totals.discount_total - (totals.shipping_original_total - totals.shipping_total);
+    (discount * 100.0).round() / 100.0
+}
+
+fn shipping_promotions(money: &Money, cart: &Cart) -> Vec<PromotionLine> {
+    cart.promotions
+        .iter()
+        .filter(|promotion| promotion.target == PromotionTarget::Shipping && promotion.amount > 0.0)
+        .map(|promotion| PromotionLine {
+            name: promotion.name.clone(),
+            amount: money.format(-promotion.amount),
+        })
+        .collect()
 }
 
 fn discount(money: &Money, amount: f64) -> Option<String> {
@@ -1365,4 +1399,153 @@ fn is_token(value: &str) -> bool {
         && value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ecomiq::{CartPromotion, CartShippingMethod, CartStatus};
+
+    fn money() -> Money {
+        Money::new("PEN", "PE")
+    }
+
+    fn promotion(name: &str, amount: f64, target: PromotionTarget) -> CartPromotion {
+        CartPromotion {
+            name: name.to_string(),
+            amount,
+            target,
+        }
+    }
+
+    fn cart(promotions: Vec<CartPromotion>, discount_total: f64, total: f64) -> Cart {
+        Cart {
+            token: "cart".to_string(),
+            status: CartStatus::InProgress,
+            currency_code: "PEN".to_string(),
+            email: None,
+            phone: None,
+            first_name: None,
+            last_name: None,
+            shipping_address: None,
+            items: Vec::new(),
+            shipping_methods: vec![CartShippingMethod {
+                name: Some("Estándar".to_string()),
+                seller_id: None,
+                shipping_profile_id: None,
+                shipping_method_id: "standard".to_string(),
+                rate_id: None,
+                target: "automatic".to_string(),
+                target_id: None,
+                service_code: None,
+            }],
+            promotions,
+            totals: CartTotals {
+                subtotal: 154.0,
+                discount_total,
+                shipping_original_total: 15.0,
+                shipping_total: 0.0,
+                tax_total: 0.0,
+                total,
+            },
+        }
+    }
+
+    #[test]
+    fn strikes_the_price_of_a_rate_lowered_by_a_promotion() {
+        assert_eq!(
+            rate_prices(&money(), 15.0, Some(0.0)),
+            ("Gratis".to_string(), Some("S/\u{a0}15.00".to_string()))
+        );
+        assert_eq!(
+            rate_prices(&money(), 15.0, Some(10.0)),
+            (
+                "S/\u{a0}10.00".to_string(),
+                Some("S/\u{a0}15.00".to_string())
+            )
+        );
+    }
+
+    #[test]
+    fn shows_the_price_of_a_rate_without_promotion() {
+        assert_eq!(
+            rate_prices(&money(), 15.0, None),
+            ("S/\u{a0}15.00".to_string(), None)
+        );
+        assert_eq!(
+            rate_prices(&money(), 0.0, Some(0.0)),
+            ("Gratis".to_string(), None)
+        );
+    }
+
+    #[test]
+    fn shows_the_shipping_promotion_under_shipping_and_not_in_the_discounts() {
+        let cart = cart(
+            vec![
+                promotion("Envío gratis", 15.0, PromotionTarget::Shipping),
+                promotion("10% en relojes", 15.4, PromotionTarget::Items),
+            ],
+            30.4,
+            138.6,
+        );
+        let summary = summary(&money(), &cart);
+        assert_eq!(summary.discount.as_deref(), Some("-S/\u{a0}15.40"));
+        assert_eq!(summary.shipping, "Gratis");
+        let promotions: Vec<(&str, &str)> = summary
+            .shipping_promotions
+            .iter()
+            .map(|line| (line.name.as_str(), line.amount.as_str()))
+            .collect();
+        assert_eq!(promotions, [("Envío gratis", "-S/\u{a0}15.00")]);
+    }
+
+    #[test]
+    fn leaves_out_the_discounts_when_only_the_shipping_is_free() {
+        let cart = cart(
+            vec![promotion("Envío gratis", 15.0, PromotionTarget::Shipping)],
+            15.0,
+            154.0,
+        );
+        assert_eq!(summary(&money(), &cart).discount, None);
+    }
+
+    #[test]
+    fn renders_the_struck_price_and_the_promotion_under_shipping() {
+        let cart = cart(
+            vec![promotion("Envío gratis", 15.0, PromotionTarget::Shipping)],
+            15.0,
+            154.0,
+        );
+        let (price, original) = rate_prices(&money(), 15.0, Some(0.0));
+        let html = ShippingPage {
+            layout: Layout {
+                store_name: "Demo".to_string(),
+                title: "Envío".to_string(),
+                cart_count: 1,
+                year: 2026,
+            },
+            summary: summary(&money(), &cart),
+            contact: "ana@example.com".to_string(),
+            address: "Av. Larco 123, Miraflores".to_string(),
+            groups: vec![ShippingGroupChoice {
+                legend: "Envío".to_string(),
+                field: "rate_0".to_string(),
+                rates: vec![RateChoice {
+                    key: "standard".to_string(),
+                    name: "Estándar".to_string(),
+                    detail: None,
+                    price,
+                    original,
+                    checked: true,
+                }],
+            }],
+            error: None,
+        }
+        .render()
+        .unwrap();
+        assert!(html.contains("<span class=\"choice-price\"><s>S/\u{a0}15.00</s>Gratis</span>"));
+        assert!(html.contains(
+            "<dd class=\"totals-promotion\"><span>Envío gratis</span><span>-S/\u{a0}15.00</span></dd>"
+        ));
+    }
 }

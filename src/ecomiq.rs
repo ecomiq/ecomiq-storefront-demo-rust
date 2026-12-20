@@ -465,6 +465,8 @@ pub struct Cart {
     pub items: Vec<CartItem>,
     #[serde(default)]
     pub shipping_methods: Vec<CartShippingMethod>,
+    #[serde(default)]
+    pub promotions: Vec<CartPromotion>,
     pub totals: CartTotals,
 }
 
@@ -496,10 +498,28 @@ pub struct CartItem {
 pub struct CartTotals {
     pub subtotal: f64,
     pub discount_total: f64,
+    pub shipping_original_total: f64,
     pub shipping_total: f64,
     #[serde(default)]
     pub tax_total: f64,
     pub total: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CartPromotion {
+    pub name: String,
+    pub amount: f64,
+    pub target: PromotionTarget,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PromotionTarget {
+    Items,
+    Shipping,
+    #[serde(other)]
+    Other,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -568,6 +588,7 @@ pub struct ShippingRate {
     pub target_id: Option<String>,
     pub service_code: Option<String>,
     pub price: f64,
+    pub discounted_price: Option<f64>,
     pub estimated_delivery_days: Option<u32>,
 }
 

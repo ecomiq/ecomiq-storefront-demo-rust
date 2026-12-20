@@ -1000,6 +1000,20 @@ h3 {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+.totals > div:has(.totals-promotion) {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+
+.totals .totals-promotion {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
 .totals .totals-total {
   align-items: baseline;
   padding-top: 1rem;
@@ -1391,7 +1405,15 @@ fieldset {
 
 .choice-price {
   font-weight: 500;
+  text-align: right;
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+.choice-price s {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted-foreground);
 }
 
 .summary {

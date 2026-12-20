@@ -23,7 +23,7 @@
         <label class="choice">
           <input type="radio" name="{{ group.field }}" value="{{ rate.key }}"{% if rate.checked %} checked{% endif %} required>
           <span class="choice-main"><span>{{ rate.name }}</span>{% if let Some(detail) = rate.detail %}<span class="muted">{{ detail }}</span>{% endif %}</span>
-          <span class="choice-price">{{ rate.price }}</span>
+          <span class="choice-price">{% if let Some(original) = rate.original %}<s>{{ original }}</s>{% endif %}{{ rate.price }}</span>
         </label>
         {% endfor %}
       </div>

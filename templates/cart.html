@@ -50,7 +50,7 @@
     <dl class="totals">
       <div><dt>Subtotal</dt><dd>{{ subtotal }}</dd></div>
       {% if let Some(discount) = discount %}<div><dt>Descuentos</dt><dd>{{ discount }}</dd></div>{% endif %}
-      {% if let Some(shipping) = shipping %}<div><dt>Envío</dt><dd>{{ shipping }}</dd></div>{% endif %}
+      {% if let Some(shipping) = shipping %}<div><dt>Envío</dt><dd>{{ shipping }}</dd>{% for promotion in shipping_promotions %}<dd class="totals-promotion"><span>{{ promotion.name }}</span><span>{{ promotion.amount }}</span></dd>{% endfor %}</div>{% endif %}
       {% if let Some(tax) = tax %}<div><dt>Impuestos</dt><dd>{{ tax }}</dd></div>{% endif %}
       <div class="totals-total"><dt>Total</dt><dd>{{ total }}</dd></div>
     </dl>

@@ -11,7 +11,7 @@
       <dl class="totals">
         <div><dt>Subtotal</dt><dd>{{ summary.subtotal }}</dd></div>
         {% if let Some(discount) = summary.discount %}<div><dt>Descuentos</dt><dd>{{ discount }}</dd></div>{% endif %}
-        <div><dt>Envío</dt><dd>{{ summary.shipping }}</dd></div>
+        <div><dt>Envío</dt><dd>{{ summary.shipping }}</dd>{% for promotion in summary.shipping_promotions %}<dd class="totals-promotion"><span>{{ promotion.name }}</span><span>{{ promotion.amount }}</span></dd>{% endfor %}</div>
         {% if let Some(tax) = summary.tax %}<div><dt>Impuestos</dt><dd>{{ tax }}</dd></div>{% endif %}
         <div class="totals-total"><dt>Total</dt><dd><span class="currency">{{ summary.currency }}</span> {{ summary.total }}</dd></div>
       </dl>
